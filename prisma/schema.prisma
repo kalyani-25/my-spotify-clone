@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+model User {
+  id          String        @id @default(cuid())
+  email       String        @unique
+  password    String
+  displayName String
+  createdAt   DateTime      @default(now())
+  playlists   Playlist[]
+  likes       Like[]
+  plays       PlayHistory[]
+  followers   Follow[]      @relation("UserFollowedBy")
+  following   Follow[]      @relation("UserFollows")
+}
+
+model Artist {
+  id     String  @id @default(cuid())
+  name   String
+  albums Album[]
+  tracks Track[]
+}
+
+model Album {
+  id       String    @id @default(cuid())
+  title    String
+  artist   Artist    @relation(fields: [artistId], references: [id])
+  artistId String
+  released DateTime?
+  tracks   Track[]
+}
+
+model Track {
+  id        String          @id @default(cuid())
+  title     String
+  duration  Int
+  artist    Artist          @relation(fields: [artistId], references: [id])
+  artistId  String
+  album     Album?          @relation(fields: [albumId], references: [id])
+  albumId   String?
+  playlists PlaylistTrack[]
+  likes     Like[]
+  plays     PlayHistory[]
+}
+
+model Playlist {
+  id        String          @id @default(cuid())
+  name      String
+  owner     User            @relation(fields: [ownerId], references: [id])
+  ownerId   String
+  tracks    PlaylistTrack[]
+  createdAt DateTime        @default(now())
+}
+
+model PlaylistTrack {
+  id         String   @id @default(cuid())
+  playlist   Playlist @relation(fields: [playlistId], references: [id])
+  playlistId String
+  track      Track    @relation(fields: [trackId], references: [id])
+  trackId    String
+  order      Int
+
+  @@unique([playlistId, trackId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  track     Track    @relation(fields: [trackId], references: [id])
+  trackId   String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, trackId])
+}
+
+model Follow {
+  id String @id @default(cuid())
+
+  follower   User   @relation("UserFollows", fields: [followerId], references: [id])
+  followerId String
+
+  followee   User   @relation("UserFollowedBy", fields: [followeeId], references: [id])
+  followeeId String
+
+  @@unique([followerId, followeeId])
+}
+
+model PlayHistory {
+  id       String   @id @default(cuid())
+  user     User     @relation(fields: [userId], references: [id])
+  userId   String
+  track    Track    @relation(fields: [trackId], references: [id])
+  trackId  String
+  playedAt DateTime @default(now())
+}
